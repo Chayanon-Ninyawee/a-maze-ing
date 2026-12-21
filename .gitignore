@@ -1,0 +1,11 @@
+# MLX42 is cloned and built by the Makefile
+MLX42/
+# Tools
+.venv/
+.mypy_cache/
+# Generated maze
+maze.txt
+# Package build
+build/
+dist/
+*.egg-info/
