@@ -18,6 +18,69 @@ class Wall(IntFlag):
     SOUTH = 4
     WEST = 8
 
+    @property
+    def step(self) -> tuple[int, int]:
+        """Return the (step_x, step_y) offset to move one cell this way.
+
+        Add (step_x, step_y) to a cell's (x, y) coordinates to reach the
+        neighboring cell in this direction (y increases downward).
+
+        Returns:
+            A (step_x, step_y) tuple representing one step:
+                - NORTH: (0, -1)
+                - EAST:  (1, 0)
+                - SOUTH: (0, 1)
+                - WEST:  (-1, 0)
+
+        Raises:
+            ValueError: If called on a combined or empty Wall flag.
+
+        Example:
+            >>> step_x, step_y = Wall.EAST.step
+            >>> (2 + step_x, 3 + step_y)
+            (3, 3)
+        """
+        if self == Wall.NORTH:
+            return (0, -1)
+        if self == Wall.EAST:
+            return (1, 0)
+        if self == Wall.SOUTH:
+            return (0, 1)
+        if self == Wall.WEST:
+            return (-1, 0)
+        raise ValueError(f"Expected a single Wall direction, got {self}")
+
+    @property
+    def opposite(self) -> "Wall":
+        """Return the facing wall on the neighboring cell.
+
+        Use this when opening or closing a shared wall so both cells stay
+        consistent with each other.
+
+        Returns:
+            The opposite single Wall direction:
+                - NORTH -> SOUTH
+                - EAST  -> WEST
+                - SOUTH -> NORTH
+                - WEST  -> EAST
+
+        Raises:
+            ValueError: If called on a combined or empty Wall flag.
+
+        Example:
+            >>> Wall.EAST.opposite
+            <Wall.WEST: 8>
+        """
+        if self == Wall.NORTH:
+            return Wall.SOUTH
+        if self == Wall.EAST:
+            return Wall.WEST
+        if self == Wall.SOUTH:
+            return Wall.NORTH
+        if self == Wall.WEST:
+            return Wall.EAST
+        raise ValueError(f"Expected a single Wall direction, got {self}")
+
 
 ALL_WALLS = Wall.NORTH | Wall.EAST | Wall.SOUTH | Wall.WEST
 
@@ -264,6 +327,33 @@ class Maze:
             ValueError: If (x, y) is outside the maze bounds.
         """
         return bool(self.get_cell(x, y) & wall)
+
+    def open_wall(self, x: int, y: int, wall: Wall) -> None:
+        """Open the shared wall between cell (x, y) and its neighbor.
+        Clears the given wall bit on (x, y) and the opposite wall bit on
+        the adjacent cell so both cells remain consistent.
+        Args:
+            x: Column index of the cell (0 to width - 1).
+            y: Row index of the cell (0 to height - 1).
+            wall: Single direction to open (e.g., Wall.EAST).
+        Raises:
+            ValueError: If (x, y) is out of bounds, if wall is not a single
+                direction, or if opening it would breach the outer border.
+        Example:
+            >>> maze.open_wall(0, 0, Wall.EAST)
+            >>> maze.has_wall(0, 0, Wall.EAST)
+            False
+            >>> maze.has_wall(1, 0, Wall.WEST)
+            False
+        """
+        if not self.in_bounds(x, y):
+            raise ValueError(f"Coordinates ({x}, {y}) are out of bounds")
+        step_x, step_y = wall.step
+        next_x, next_y = x + step_x, y + step_y
+        if not self.in_bounds(next_x, next_y):
+            raise ValueError("Cannot open an outer border wall")
+        self._grid[y][x] &= ~wall
+        self._grid[next_y][next_x] &= ~wall.opposite
 
 
 if __name__ == "__main__":
