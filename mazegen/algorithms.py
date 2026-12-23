@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 import random
 
-from maze import Maze, Wall
+from mazegen.maze import Maze, Wall
 
 
 class MazeAlgorithm(ABC):

@@ -1,5 +1,20 @@
-"""Reusable maze generator for A-Maze-ing."""
+"""Reusable maze generator package for A-Maze-ing."""
 
-from mazegen.generator import EAST, NORTH, SOUTH, WEST, MazeGenerator
+from mazegen.algorithms import (
+    AldousBroderAlgorithm,
+    DfsAlgorithm,
+    MazeAlgorithm,
+)
+from mazegen.generator import MazeGenerator
+from mazegen.maze import Maze, Wall
+from mazegen.solver import solve_bfs
 
-__all__ = ["MazeGenerator", "NORTH", "EAST", "SOUTH", "WEST"]
+__all__ = [
+    "AldousBroderAlgorithm",
+    "DfsAlgorithm",
+    "Maze",
+    "MazeAlgorithm",
+    "MazeGenerator",
+    "Wall",
+    "solve_bfs",
+]
