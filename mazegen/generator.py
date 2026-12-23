@@ -1,7 +1,7 @@
 import random
 
-from algorithms import DfsAlgorithm, MazeAlgorithm
-from maze import Maze, Wall
+from mazegen.algorithms import DfsAlgorithm, MazeAlgorithm
+from mazegen.maze import Maze, Wall
 
 
 class MazeGenerator:

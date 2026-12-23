@@ -381,7 +381,3 @@ class Maze:
             [ALL_WALLS for _ in range(self.width)]
             for _ in range(self.height)
         ]
-
-
-if __name__ == "__main__":
-    maze = Maze(width=5, height=5, entry=(0, 0), exit=(0, 1))
