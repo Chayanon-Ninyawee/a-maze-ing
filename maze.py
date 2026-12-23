@@ -1,6 +1,14 @@
 from enum import IntFlag
 import random
 
+PATTERN_42: list[str] = [
+    "#...###",
+    "#.....#",
+    "###.###",
+    "..#.#..",
+    "..#.###",
+]
+
 
 class Wall(IntFlag):
     """Cardinal wall bitmasks for each maze cell.
@@ -118,8 +126,9 @@ class Maze:
 
         Raises:
             TypeError: If any argument has an invalid type.
-            ValueError: If dimensions are negative, endpoints are out of
-                bounds, or exit equals entry.
+            ValueError: If dimensions are less than 1, the grid has fewer
+                than 2 cells, endpoints are out of bounds, or exit equals
+                entry.
         """
         self.width = width
         self.height = height
@@ -139,19 +148,12 @@ class Maze:
 
     @width.setter
     def width(self, width: int) -> None:
-        """Validate and set the maze width.
-
-        Args:
-            width: Number of columns (must be a non-negative int).
-
-        Raises:
-            TypeError: If width is not an int (booleans are rejected).
-            ValueError: If width is less than 0.
-        """
         if isinstance(width, bool) or not isinstance(width, int):
             raise TypeError("width must be an int")
-        if width < 0:
-            raise ValueError("width must be at least 0")
+        if width < 1:
+            raise ValueError("width must be at least 1")
+        if hasattr(self, "_height") and width * self._height < 2:
+            raise ValueError("Maze must have at least 2 cells")
         self._width: int = width
 
     @property
@@ -161,19 +163,12 @@ class Maze:
 
     @height.setter
     def height(self, height: int) -> None:
-        """Validate and set the maze height.
-
-        Args:
-            height: Number of rows (must be a non-negative int).
-
-        Raises:
-            TypeError: If height is not an int (booleans are rejected).
-            ValueError: If height is less than 0.
-        """
         if isinstance(height, bool) or not isinstance(height, int):
             raise TypeError("height must be an int")
-        if height < 0:
-            raise ValueError("height must be at least 0")
+        if height < 1:
+            raise ValueError("height must be at least 1")
+        if hasattr(self, "_width") and self._width * height < 2:
+            raise ValueError("Maze must have at least 2 cells")
         self._height: int = height
 
     @property
@@ -183,15 +178,6 @@ class Maze:
 
     @entry.setter
     def entry(self, entry: tuple[int, int]) -> None:
-        """Validate and set the entry coordinates.
-
-        Args:
-            entry: Starting cell coordinates as (x, y).
-
-        Raises:
-            TypeError: If entry is not a 2-tuple of ints.
-            ValueError: If (x, y) is outside the maze bounds.
-        """
         if not isinstance(entry, tuple) or len(entry) != 2:
             raise TypeError("entry must be a tuple of (x, y)")
         x, y = entry
@@ -213,15 +199,6 @@ class Maze:
 
     @exit.setter
     def exit(self, exit: tuple[int, int]) -> None:
-        """Validate and set the exit coordinates.
-
-        Args:
-            exit: Goal cell coordinates as (x, y).
-
-        Raises:
-            TypeError: If exit is not a 2-tuple of ints.
-            ValueError: If (x, y) is outside the maze bounds or equals entry.
-        """
         if not isinstance(exit, tuple) or len(exit) != 2:
             raise TypeError("exit must be a tuple of (x, y)")
         x, y = exit
@@ -245,14 +222,6 @@ class Maze:
 
     @perfect.setter
     def perfect(self, perfect: bool) -> None:
-        """Validate and set the perfect maze flag.
-
-        Args:
-            perfect: Whether to generate a perfect maze.
-
-        Raises:
-            TypeError: If perfect is not a bool.
-        """
         if not isinstance(perfect, bool):
             raise TypeError("perfect must be a bool")
         self._perfect: bool = perfect
@@ -264,14 +233,6 @@ class Maze:
 
     @seed.setter
     def seed(self, seed: int | None) -> None:
-        """Validate and set the random seed, generating one if None.
-
-        Args:
-            seed: Fixed integer seed, or None to generate a random 32-bit seed.
-
-        Raises:
-            TypeError: If seed is neither None nor an int.
-        """
         if seed is None:
             seed = random.randint(0, 2**32 - 1)
         elif isinstance(seed, bool) or not isinstance(seed, int):
@@ -330,15 +291,19 @@ class Maze:
 
     def open_wall(self, x: int, y: int, wall: Wall) -> None:
         """Open the shared wall between cell (x, y) and its neighbor.
+
         Clears the given wall bit on (x, y) and the opposite wall bit on
         the adjacent cell so both cells remain consistent.
+
         Args:
             x: Column index of the cell (0 to width - 1).
             y: Row index of the cell (0 to height - 1).
             wall: Single direction to open (e.g., Wall.EAST).
+
         Raises:
             ValueError: If (x, y) is out of bounds, if wall is not a single
                 direction, or if opening it would breach the outer border.
+
         Example:
             >>> maze.open_wall(0, 0, Wall.EAST)
             >>> maze.has_wall(0, 0, Wall.EAST)
@@ -354,6 +319,68 @@ class Maze:
             raise ValueError("Cannot open an outer border wall")
         self._grid[y][x] &= ~wall
         self._grid[next_y][next_x] &= ~wall.opposite
+
+    def close_wall(self, x: int, y: int, wall: Wall) -> None:
+        """Close the shared wall between cell (x, y) and its neighbor.
+
+        Sets the given wall bit on (x, y) and the opposite wall bit on
+        the adjacent cell so both cells remain consistent.
+
+        Args:
+            x: Column index of the cell (0 to width - 1).
+            y: Row index of the cell (0 to height - 1).
+            wall: Single direction to close (e.g., Wall.EAST).
+
+        Raises:
+            ValueError: If (x, y) is out of bounds, if wall is not a single
+                direction, or if closing it would modify the outer border.
+        """
+        if not self.in_bounds(x, y):
+            raise ValueError(f"Coordinates ({x}, {y}) are out of bounds")
+        step_x, step_y = wall.step
+        next_x, next_y = x + step_x, y + step_y
+        if not self.in_bounds(next_x, next_y):
+            raise ValueError("Cannot modify an outer border wall")
+        self._grid[y][x] |= wall
+        self._grid[next_y][next_x] |= wall.opposite
+
+    def get_pattern_cells(self) -> set[tuple[int, int]]:
+        """Return centered (x, y) coordinates for the '42' closed-cell pattern.
+
+        Requires at least a 9x7 maze so a 1-cell corridor border remains
+        around the 7x5 pattern.
+
+        Returns:
+            A set of (x, y) coordinates to keep fully closed, or an empty
+            set if the maze is too small to fit the pattern.
+
+        Raises:
+            ValueError: If entry or exit overlaps a '42' pattern cell.
+        """
+        pattern_h = len(PATTERN_42)
+        pattern_w = len(PATTERN_42[0])
+        if self.width < pattern_w + 2 or self.height < pattern_h + 2:
+            return set()
+
+        start_x = (self.width - pattern_w) // 2
+        start_y = (self.height - pattern_h) // 2
+
+        cells: set[tuple[int, int]] = set()
+        for row_idx, row in enumerate(PATTERN_42):
+            for col_idx, char in enumerate(row):
+                if char == "#":
+                    cells.add((start_x + col_idx, start_y + row_idx))
+
+        if self.entry in cells or self.exit in cells:
+            raise ValueError("entry and exit cannot overlap the '42' pattern")
+        return cells
+
+    def reset(self) -> None:
+        """Reset all cells in the grid to fully closed (ALL_WALLS)."""
+        self._grid = [
+            [ALL_WALLS for _ in range(self.width)]
+            for _ in range(self.height)
+        ]
 
 
 if __name__ == "__main__":
