@@ -1,36 +1,35 @@
 from abc import ABC, abstractmethod
 import random
 
-from maze import ALL_WALLS, Maze, Wall
+from maze import Maze, Wall
 
 
 class MazeAlgorithm(ABC):
-    """Abstract base class for maze carving algorithms."""
+    """Abstract base class for maze carving strategies."""
 
     @abstractmethod
     def carve(self, maze: Maze, rng: random.Random) -> None:
-        """Carve passages into the given maze using the provided RNG.
+        """Carve a perfect maze into the given Maze instance.
 
         Args:
-            maze: The Maze instance whose walls will be opened.
-            rng: Seeded random.Random instance for reproducible carving.
+            maze: The reset Maze instance to carve in place.
+            rng: Seeded random generator for reproducible carving.
         """
 
 
 class DfsAlgorithm(MazeAlgorithm):
-    """Carve a perfect maze using iterative Depth-First Search."""
+    """Carve a perfect maze using Iterative Depth-First Search (DFS)."""
 
     def carve(self, maze: Maze, rng: random.Random) -> None:
-        """Carve passages into the maze using a stack-based DFS.
+        """Carve long, winding corridors using a stack-based backtracker.
 
         Args:
-            maze: The Maze instance whose walls will be opened.
-            rng: Seeded random.Random instance for reproducible carving.
+            maze: The reset Maze instance to carve in place.
+            rng: Seeded random generator for reproducible carving.
         """
         visited_cells: set[tuple[int, int]] = maze.get_pattern_cells()
-        start_cell = maze.entry
-        visited_cells.add(start_cell)
-        path_stack: list[tuple[int, int]] = [start_cell]
+        visited_cells.add(maze.entry)
+        path_stack: list[tuple[int, int]] = [maze.entry]
 
         while path_stack:
             curr_x, curr_y = path_stack[-1]
@@ -39,14 +38,11 @@ class DfsAlgorithm(MazeAlgorithm):
             for direction in Wall:
                 step_x, step_y = direction.step
                 next_x, next_y = curr_x + step_x, curr_y + step_y
-                next_cell = (next_x, next_y)
                 if (
                     maze.in_bounds(next_x, next_y)
-                    and next_cell not in visited_cells
+                    and (next_x, next_y) not in visited_cells
                 ):
-                    unvisited_neighbors.append(
-                        (next_x, next_y, direction)
-                    )
+                    unvisited_neighbors.append((next_x, next_y, direction))
 
             if unvisited_neighbors:
                 next_x, next_y, direction = rng.choice(unvisited_neighbors)
@@ -57,33 +53,39 @@ class DfsAlgorithm(MazeAlgorithm):
                 path_stack.pop()
 
 
+class AldousBroderAlgorithm(MazeAlgorithm):
+    """Carve an unbiased perfect maze using the Aldous-Broder algorithm."""
 
-def debug_print(maze: Maze) -> None:
-    """Print a quick ASCII view of the maze for testing."""
-    for y in range(maze.height):
-        top = ""
-        mid = ""
-        for x in range(maze.width):
-            top += "+---" if maze.has_wall(x, y, Wall.NORTH) else "+   "
-            left = "|" if maze.has_wall(x, y, Wall.WEST) else " "
-            if (x, y) == maze.entry:
-                body = " E "
-            elif (x, y) == maze.exit:
-                body = " X "
-            elif maze.get_cell(x, y) == ALL_WALLS:
-                body = "###"
-            else:
-                body = "   "
-            mid += left + body
-        print(top + "+")
-        print(mid + "|")
-    print("+---" * maze.width + "+")
+    def carve(self, maze: Maze, rng: random.Random) -> None:
+        """Carve a uniform spanning tree via a random walk.
 
+        Note:
+            Produces unbiased mazes, though it is slower on very large
+            grids compared to DFS.
 
-if __name__ == "__main__":
-    test_maze = Maze(
-        width=15, height=11, entry=(0, 0), exit=(14, 10), seed=42
-    )
-    rng = random.Random(test_maze.seed)
-    DfsAlgorithm().carve(test_maze, rng)
-    debug_print(test_maze)
+        Args:
+            maze: The reset Maze instance to carve in place.
+            rng: Seeded random generator for reproducible carving.
+        """
+        pattern_cells: set[tuple[int, int]] = maze.get_pattern_cells()
+        visited_cells: set[tuple[int, int]] = set(pattern_cells)
+        visited_cells.add(maze.entry)
+        total_cells = maze.width * maze.height
+        curr_x, curr_y = maze.entry
+
+        while len(visited_cells) < total_cells:
+            neighbors: list[tuple[int, int, Wall]] = []
+            for direction in Wall:
+                step_x, step_y = direction.step
+                next_x, next_y = curr_x + step_x, curr_y + step_y
+                if (
+                    maze.in_bounds(next_x, next_y)
+                    and (next_x, next_y) not in pattern_cells
+                ):
+                    neighbors.append((next_x, next_y, direction))
+
+            next_x, next_y, direction = rng.choice(neighbors)
+            if (next_x, next_y) not in visited_cells:
+                maze.open_wall(curr_x, curr_y, direction)
+                visited_cells.add((next_x, next_y))
+            curr_x, curr_y = next_x, next_y
