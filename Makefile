@@ -45,6 +45,10 @@ clean:
 fclean: clean
 	rm -rf $(VENV) $(MLX_DIR)
 
+# The reusable mazegen package, built at the repo root as the subject asks
+package: $(VENV_BIN)/flake8
+	$(VENV_BIN)/python -m build --wheel --outdir .
+
 lint:
 	$(VENV_BIN)/flake8 .
 	$(VENV_BIN)/mypy . $(MYPY_FLAGS)
@@ -53,4 +57,4 @@ lint-strict:
 	$(VENV_BIN)/flake8 .
 	$(VENV_BIN)/mypy . --strict
 
-.PHONY: all install mlx run debug clean fclean lint lint-strict
+.PHONY: all install mlx package run debug clean fclean lint lint-strict
