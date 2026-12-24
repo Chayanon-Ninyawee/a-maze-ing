@@ -1,4 +1,4 @@
-from mazegen.algorithms import AldousBroderAlgorithm, DfsAlgorithm
+from mazegen.algorithms import DfsAlgorithm
 from mazegen.generator import MazeGenerator
 from mazegen.maze import Maze, Wall
 from mazegen.solver import solve_bfs
