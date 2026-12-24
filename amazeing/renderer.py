@@ -25,6 +25,8 @@ MAX_MAZE_WIDTH = 1100
 MAX_MAZE_HEIGHT = 860
 MAX_CELL = 40
 MARGIN = 20
+SMALL_MARGIN = 4
+MAX_WINDOW_HEIGHT = 1000
 PANEL_WIDTH = 260
 PADDING = 14
 BUTTON_HEIGHT = 36
@@ -52,6 +54,10 @@ class MazeRenderer:
         self.regenerate = regenerate
         self.cell = max(2, min(MAX_CELL, MAX_MAZE_WIDTH // maze.width,
                                MAX_MAZE_HEIGHT // maze.height))
+        # Very tall mazes (up to 2 * 500 + 1 px) only fit on a 1080p screen
+        # with thinner margins around them.
+        tall = maze_size(maze, self.cell)[1] + 2 * MARGIN > MAX_WINDOW_HEIGHT
+        self.margin = SMALL_MARGIN if tall else MARGIN
         self.show_path = True
         self.wall_index = 0
         self.pattern_index = 0
@@ -73,14 +79,15 @@ class MazeRenderer:
             MlxError: If MLX42 can't be loaded or fails.
         """
         maze_width, maze_height = maze_size(self.maze, self.cell)
-        self.panel_x = 2 * MARGIN + maze_width
-        self.window_size = (self.panel_x + PANEL_WIDTH + MARGIN,
-                            max(maze_height, PANEL_MIN_HEIGHT) + 2 * MARGIN)
+        margin = self.margin
+        self.panel_x = 2 * margin + maze_width
+        self.window_size = (self.panel_x + PANEL_WIDTH + margin,
+                            max(maze_height, PANEL_MIN_HEIGHT) + 2 * margin)
         with MlxWindow(*self.window_size, "A-Maze-ing") as window:
             self._window = window
             self._background = window.new_image(*self.window_size, 0, 0)
             self._maze_image = window.new_image(maze_width, maze_height,
-                                                MARGIN, MARGIN)
+                                                margin, margin)
             self._build_panel(window)
             self.draw_background()
             self.draw()
@@ -98,7 +105,7 @@ class MazeRenderer:
         """Create the panel's title, buttons and info labels."""
         left = self.panel_x + PADDING
         width = PANEL_WIDTH - 2 * PADDING
-        y = MARGIN + PADDING
+        y = self.margin + PADDING
         self._labels["title"] = Label(window, left, y, "A-Maze-ing")
         y += LINE_HEIGHT + PADDING
         actions = [
@@ -129,7 +136,8 @@ class MazeRenderer:
             return
         width, height = self.window_size
         canvas = Canvas(width, height, BACKGROUND)
-        canvas.rect(self.panel_x, MARGIN, PANEL_WIDTH, height - 2 * MARGIN,
+        canvas.rect(self.panel_x, self.margin, PANEL_WIDTH,
+                    height - 2 * self.margin,
                     PANEL_COLOR)
         for button in self._buttons:
             fill = (BUTTON_HOVER_COLOR if button is self._hovered
@@ -268,10 +276,10 @@ class MazeRenderer:
 
     def _cell_at(self, x: int, y: int) -> tuple[int, int] | None:
         """Return the maze cell at window pixel (x, y), or None."""
-        if x < MARGIN or y < MARGIN:
+        if x < self.margin or y < self.margin:
             return None
-        cell_x = (x - MARGIN) // self.cell
-        cell_y = (y - MARGIN) // self.cell
+        cell_x = (x - self.margin) // self.cell
+        cell_y = (y - self.margin) // self.cell
         if cell_x < self.maze.width and cell_y < self.maze.height:
             return (cell_x, cell_y)
         return None
