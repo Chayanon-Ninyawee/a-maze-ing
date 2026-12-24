@@ -89,6 +89,11 @@ ignored, and spaces around keys and values are allowed.
 | `SEED` | no | Any int. Same seed, same maze. Random if missing. |
 | `ALGORITHM` | no | `dfs` (default) or `aldous-broder` (case doesn't matter) |
 
+Sizes are capped at 500 to keep the program usable: at 500x500 each cell
+is already 2 px and the window is about 1010 px tall, DFS takes around
+4 s and Aldous-Broder around 30 s. Bigger mazes wouldn't fit on screen
+and would take minutes to generate.
+
 Unknown keys, repeated keys, empty values and missing required keys are
 errors. Each error message says what's wrong, with the line number when
 it's about one line, and the program exits with status 1 instead of
