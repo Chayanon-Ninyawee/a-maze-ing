@@ -1,6 +1,6 @@
 """Draw a maze on a Canvas: walls, the "42" pattern, entry, exit and path."""
 
-from amazeing.maze_state import MazeState
+from amazeing.maze_state import MazeState, WallChange
 from mazegen import Wall
 from mlxpy import Canvas
 
@@ -33,8 +33,44 @@ def path_cells(maze: MazeState) -> list[tuple[int, int]]:
     return cells
 
 
+def wall_rect(x: int, y: int, wall: Wall, cell: int,
+              corners: bool = True) -> tuple[int, int, int, int]:
+    """Return the (left, top, width, height) of one wall of a cell.
+
+    With corners=False the two end pixels are left out. They're shared
+    with the walls around them, so erasing them would cut those walls.
+    """
+    t = wall_thickness(cell)
+    left, top = x * cell, y * cell
+    if wall == Wall.NORTH:
+        rect = (left, top, cell + t, t)
+    elif wall == Wall.SOUTH:
+        rect = (left, top + cell, cell + t, t)
+    elif wall == Wall.WEST:
+        rect = (left, top, t, cell + t)
+    else:
+        rect = (left + cell, top, t, cell + t)
+    if corners:
+        return rect
+    rx, ry, rw, rh = rect
+    if rw > rh:
+        return (rx + t, ry, rw - 2 * t, rh)
+    return (rx, ry + t, rw, rh - 2 * t)
+
+
+def draw_wall_change(canvas: Canvas, change: WallChange, cell: int,
+                     wall_color: int) -> None:
+    """Paint one opened or closed wall onto an already drawn maze."""
+    x, y, wall, opened = change
+    if opened:
+        canvas.rect(*wall_rect(x, y, wall, cell, corners=False), BACKGROUND)
+    else:
+        canvas.rect(*wall_rect(x, y, wall, cell), wall_color)
+
+
 def draw_maze(maze: MazeState, cell: int, wall_color: int,
-              pattern_color: int, show_path: bool) -> Canvas:
+              pattern_color: int, show_path: bool,
+              grid: list[list[int]] | None = None) -> Canvas:
     """Draw the maze and return it as a Canvas.
 
     Args:
@@ -43,6 +79,8 @@ def draw_maze(maze: MazeState, cell: int, wall_color: int,
         wall_color: Wall colour as 0xRRGGBBAA.
         pattern_color: Colour of the "42" cells.
         show_path: Whether to draw the shortest path on top.
+        grid: Walls to draw instead of maze.grid, e.g. a fully closed
+            grid to start an animation from.
 
     Returns:
         A Canvas of size maze_size(maze, cell).
@@ -57,17 +95,11 @@ def draw_maze(maze: MazeState, cell: int, wall_color: int,
         canvas.rect(x * cell + t, y * cell + t, cell - t, cell - t, color)
     if show_path:
         draw_path(canvas, maze, cell)
-    for y, row in enumerate(maze.grid):
+    for y, row in enumerate(maze.grid if grid is None else grid):
         for x, walls in enumerate(row):
-            left, top = x * cell, y * cell
-            if walls & Wall.NORTH:
-                canvas.rect(left, top, cell + t, t, wall_color)
-            if walls & Wall.SOUTH:
-                canvas.rect(left, top + cell, cell + t, t, wall_color)
-            if walls & Wall.WEST:
-                canvas.rect(left, top, t, cell + t, wall_color)
-            if walls & Wall.EAST:
-                canvas.rect(left + cell, top, t, cell + t, wall_color)
+            for wall in Wall:
+                if walls & wall:
+                    canvas.rect(*wall_rect(x, y, wall, cell), wall_color)
     return canvas
 
 
