@@ -1,3 +1,8 @@
+"""Print mazes as ASCII art, as an example of using mazegen.
+
+Run it from the repo root: python3 -m examples.ascii_demo
+"""
+
 from mazegen.algorithms import DfsAlgorithm
 from mazegen.generator import MazeGenerator
 from mazegen.maze import Maze, Wall
@@ -12,6 +17,7 @@ LETTER_TO_WALL: dict[str, Wall] = {
 
 
 def get_path_cells(maze: Maze, path: str) -> set[tuple[int, int]]:
+    """Follow the path from the entry and return every cell it visits."""
     curr_x, curr_y = maze.entry
     cells: set[tuple[int, int]] = {(curr_x, curr_y)}
     for letter in path:
@@ -26,6 +32,7 @@ def render_ascii(
     maze: Maze,
     path_cells: set[tuple[int, int]] | None = None,
 ) -> str:
+    """Draw the maze with +, - and |, marking entry, exit, "42" and path."""
     shown_path = path_cells or set()
     pattern_cells = maze.get_pattern_cells()
     lines: list[str] = ["+" + "---+" * maze.width]
