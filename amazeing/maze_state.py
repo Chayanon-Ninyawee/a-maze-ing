@@ -1,6 +1,40 @@
 """Glue between mazegen and the rest of the program."""
 
-from mazegen import Maze, MazeGenerator, solve_bfs
+from mazegen import Maze, MazeGenerator, Wall, solve_bfs
+
+# One wall change: (x, y, wall, True if opened or False if closed)
+WallChange = tuple[int, int, Wall, bool]
+
+
+class RecordingMaze(Maze):
+    """A Maze that logs every wall it opens or closes.
+
+    The log lets the renderer replay the generation step by step, without
+    changing anything in mazegen. It's cleared on every reset(), which
+    MazeGenerator.generate() calls first.
+    """
+
+    def __init__(self, width: int, height: int, entry: tuple[int, int],
+                 exit: tuple[int, int], perfect: bool = False,
+                 seed: int | None = None) -> None:
+        """Create the maze, with the same arguments as Maze."""
+        self.history: list[WallChange] = []
+        super().__init__(width, height, entry, exit, perfect, seed)
+
+    def reset(self) -> None:
+        """Close every wall again and clear the log."""
+        super().reset()
+        self.history = []
+
+    def open_wall(self, x: int, y: int, wall: Wall) -> None:
+        """Open a wall like Maze does, and log it."""
+        super().open_wall(x, y, wall)
+        self.history.append((x, y, wall, True))
+
+    def close_wall(self, x: int, y: int, wall: Wall) -> None:
+        """Close a wall like Maze does, and log it."""
+        super().close_wall(x, y, wall)
+        self.history.append((x, y, wall, False))
 
 
 class MazeState:
@@ -65,6 +99,13 @@ class MazeState:
     def seed(self) -> int:
         """int: Seed of the current maze."""
         return self.maze.seed
+
+    @property
+    def history(self) -> list[WallChange]:
+        """list[WallChange]: Wall changes of the last generation, if logged."""
+        if isinstance(self.maze, RecordingMaze):
+            return self.maze.history
+        return []
 
     @property
     def grid(self) -> list[list[int]]:

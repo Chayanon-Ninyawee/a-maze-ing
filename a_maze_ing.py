@@ -8,8 +8,8 @@ import sys
 from amazeing.config import ConfigError, load_config
 from amazeing.output import write_output
 from amazeing.renderer import MazeRenderer
-from amazeing.maze_state import MazeState
-from mazegen import (AldousBroderAlgorithm, DfsAlgorithm, Maze, MazeAlgorithm,
+from amazeing.maze_state import MazeState, RecordingMaze
+from mazegen import (AldousBroderAlgorithm, DfsAlgorithm, MazeAlgorithm,
                      MazeGenerator)
 from mlxpy import MlxError
 
@@ -45,8 +45,8 @@ def main(argv: list[str]) -> int:
     try:
         config = load_config(argv[1])
         maze = MazeState(
-            Maze(config.width, config.height, config.entry, config.exit,
-                 config.perfect, config.seed),
+            RecordingMaze(config.width, config.height, config.entry,
+                          config.exit, config.perfect, config.seed),
             MazeGenerator(ALGORITHMS[config.algorithm]()),
             config.algorithm)
     except (ConfigError, ValueError) as error:
