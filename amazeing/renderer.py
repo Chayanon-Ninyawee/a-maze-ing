@@ -1,13 +1,16 @@
 """Display the maze in an MLX42 window, with a button panel on the right.
 
 Every action has both a key and a button: R / "New maze", P / "Hide path",
-C / "Wall colour", F / "42 colour" and ESC / "Quit". The panel also shows
-the seed, the path length and info about the cell under the mouse.
+C / "Wall colour", F / "42 colour", A / "Replay" and ESC / "Quit". Each new
+maze is animated wall by wall. The panel also shows the seed, the path
+length and info about the cell under the mouse.
 """
 
+import math
 from typing import Any, Callable
 
-from amazeing.drawing import BACKGROUND, draw_maze, maze_size
+from amazeing.drawing import (BACKGROUND, draw_maze, draw_wall_change,
+                              maze_size)
 from amazeing.maze_state import MazeState
 from mazegen import Wall
 from mlxpy import Button, Canvas, Label, MlxWindow, keys, mouse
@@ -32,10 +35,12 @@ PADDING = 14
 BUTTON_HEIGHT = 36
 BUTTON_GAP = 10
 LINE_HEIGHT = 24
-PANEL_MIN_HEIGHT = 500
+PANEL_MIN_HEIGHT = 560
+ANIMATION_FRAMES = 120  # about 2 seconds at 60 fps
 WALL_LETTERS = (("N", Wall.NORTH), ("E", Wall.EAST),
                 ("S", Wall.SOUTH), ("W", Wall.WEST))
-HELP = "R: new maze   P: path   C: wall colour   F: 42 colour   ESC: quit"
+HELP = ("R: new maze   P: path   C: wall colour   F: 42 colour   "
+        "A: replay   ESC: quit")
 
 
 class MazeRenderer:
@@ -71,6 +76,9 @@ class MazeRenderer:
         self._hovered: Button | None = None
         self._labels: dict[str, Label] = {}
         self._cell_under_cursor: tuple[int, int] | None = None
+        self._animation: Canvas | None = None
+        self._animation_step = 0
+        self._steps_per_frame = 1
 
     def run(self) -> None:
         """Open the window and block until it's closed.
@@ -90,8 +98,9 @@ class MazeRenderer:
                                                 margin, margin)
             self._build_panel(window)
             self.draw_background()
-            self.draw()
+            self.start_animation()
             self.update_info()
+            window.on_frame(self._on_frame)
             window.on_key(self._on_key)
             window.on_click(self._on_click)
             window.on_mouse_move(self._on_mouse_move)
@@ -113,6 +122,7 @@ class MazeRenderer:
             ("Hide path     P", self.toggle_path),
             ("Wall colour   C", self.next_wall_color),
             ("42 colour     F", self.next_pattern_color),
+            ("Replay        A", self.start_animation),
             ("Quit        ESC", self.quit),
         ]
         for text, action in actions:
@@ -146,14 +156,52 @@ class MazeRenderer:
         self._window.set_pixels(self._background, canvas.pixels)
 
     def draw(self) -> None:
-        """Redraw the maze with the current colours and path setting."""
+        """Redraw the maze with the current colours and path setting.
+
+        If an animation is running, it's skipped to the end.
+        """
         if self._window is None:
             return
+        self._animation = None
         canvas = draw_maze(self.maze, self.cell,
                            WALL_COLORS[self.wall_index],
                            PATTERN_COLORS[self.pattern_index],
                            self.show_path)
         self._window.set_pixels(self._maze_image, canvas.pixels)
+
+    def start_animation(self) -> None:
+        """Replay the generation of the current maze, wall by wall.
+
+        It starts from a fully closed grid and applies the logged wall
+        changes over about ANIMATION_FRAMES frames, whatever the size.
+        """
+        history = self.maze.history
+        if self._window is None or not history:
+            self.draw()
+            return
+        closed = [[0xF] * self.maze.width for _ in range(self.maze.height)]
+        self._animation = draw_maze(self.maze, self.cell,
+                                    WALL_COLORS[self.wall_index],
+                                    PATTERN_COLORS[self.pattern_index],
+                                    False, closed)
+        self._animation_step = 0
+        self._steps_per_frame = math.ceil(len(history) / ANIMATION_FRAMES)
+        self._window.set_pixels(self._maze_image, self._animation.pixels)
+
+    def _on_frame(self) -> None:
+        """Apply the next wall changes of the animation, if one is running."""
+        if self._window is None or self._animation is None:
+            return
+        history = self.maze.history
+        end = min(self._animation_step + self._steps_per_frame, len(history))
+        for change in history[self._animation_step:end]:
+            draw_wall_change(self._animation, change, self.cell,
+                             WALL_COLORS[self.wall_index])
+        self._animation_step = end
+        if end < len(history):
+            self._window.set_pixels(self._maze_image, self._animation.pixels)
+        else:
+            self.draw()
 
     def update_info(self) -> None:
         """Update the seed, size and path length shown in the panel."""
@@ -206,7 +254,7 @@ class MazeRenderer:
     def new_maze(self) -> None:
         """Generate a new maze and display it."""
         self.regenerate()
-        self.draw()
+        self.start_animation()
         self.update_info()
 
     def toggle_path(self) -> None:
@@ -245,6 +293,7 @@ class MazeRenderer:
             keys.letter("P"): self.toggle_path,
             keys.letter("C"): self.next_wall_color,
             keys.letter("F"): self.next_pattern_color,
+            keys.letter("A"): self.start_animation,
         }
         if key in actions:
             actions[key]()
