@@ -49,7 +49,8 @@ make run
 python3 a_maze_ing.py config.txt
 ```
 
-The maze is written to `OUTPUT_FILE` and a window opens.
+The maze is written to `OUTPUT_FILE` and a window opens, where it gets
+built wall by wall in about 2 seconds.
 
 | Key | Button | Action |
 |-----|-------------|----------------------------------------|
@@ -57,6 +58,7 @@ The maze is written to `OUTPUT_FILE` and a window opens.
 | P | Hide path | Show or hide the shortest path |
 | C | Wall colour | Cycle through wall colours |
 | F | 42 colour | Cycle through colours for the "42" |
+| A | Replay | Replay the generation animation |
 | ESC | Quit | Close the window |
 
 Hovering a cell shows its coordinates and walls in the side panel, and
@@ -270,6 +272,11 @@ copied into another project that needs a simple window.
 - **Bonus, no dead ends:** with `PERFECT=False` the board is fully
   braided. `python3 maze_analyzer.py maze.txt --max-dead-ends 0` confirms
   it.
+- **Bonus, animation:** every new maze is built on screen wall by wall,
+  in about 2 seconds whatever its size, and A replays it. `mazegen` isn't
+  changed for this: `RecordingMaze` (in `amazeing/maze_state.py`) is a
+  `Maze` subclass that logs each wall the generator opens or closes, and
+  the renderer replays that log a few walls per frame
 - **Bonus, multiple algorithms:** DFS and Aldous-Broder, picked with the
   `ALGORITHM` config key
 
@@ -323,7 +330,6 @@ Could be improved:
   adapter was only needed because each side assumed a different one.
 - There are no automated tests. Everything was checked by running the
   program and the analyzer.
-- Generation isn't animated, which was one of the suggested bonuses.
 
 ### Tools
 
