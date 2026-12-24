@@ -1,3 +1,5 @@
+"""The Maze grid, its Wall bits and the "42" pattern."""
+
 from enum import IntFlag
 import random
 
@@ -148,6 +150,7 @@ class Maze:
 
     @width.setter
     def width(self, width: int) -> None:
+        """Set the width, rejecting non-ints, values < 1 or a 1-cell grid."""
         if isinstance(width, bool) or not isinstance(width, int):
             raise TypeError("width must be an int")
         if width < 1:
@@ -163,6 +166,7 @@ class Maze:
 
     @height.setter
     def height(self, height: int) -> None:
+        """Set the height, rejecting non-ints, values < 1 or a 1-cell grid."""
         if isinstance(height, bool) or not isinstance(height, int):
             raise TypeError("height must be an int")
         if height < 1:
@@ -178,6 +182,7 @@ class Maze:
 
     @entry.setter
     def entry(self, entry: tuple[int, int]) -> None:
+        """Set the entry, which must be an (x, y) int tuple in bounds."""
         if not isinstance(entry, tuple) or len(entry) != 2:
             raise TypeError("entry must be a tuple of (x, y)")
         x, y = entry
@@ -199,6 +204,7 @@ class Maze:
 
     @exit.setter
     def exit(self, exit: tuple[int, int]) -> None:
+        """Set the exit: an (x, y) int tuple in bounds, not the entry."""
         if not isinstance(exit, tuple) or len(exit) != 2:
             raise TypeError("exit must be a tuple of (x, y)")
         x, y = exit
@@ -222,6 +228,7 @@ class Maze:
 
     @perfect.setter
     def perfect(self, perfect: bool) -> None:
+        """Set perfect mode, which must be a bool."""
         if not isinstance(perfect, bool):
             raise TypeError("perfect must be a bool")
         self._perfect: bool = perfect
@@ -233,6 +240,7 @@ class Maze:
 
     @seed.setter
     def seed(self, seed: int | None) -> None:
+        """Set the seed, or pick a random 32-bit one if it's None."""
         if seed is None:
             seed = random.randint(0, 2**32 - 1)
         elif isinstance(seed, bool) or not isinstance(seed, int):
