@@ -99,25 +99,10 @@ and would take minutes to generate.
 Unknown keys, repeated keys, empty values and missing required keys are
 errors. Each error message says what's wrong, with the line number when
 it's about one line, and the program exits with status 1 instead of
-crashing. The entry and exit also
-can't be inside the "42" pattern.
+crashing. The entry and exit also can't be inside the "42" pattern.
 
-The default `config.txt`:
-
-```
-# A-Maze-ing default configuration
-# One KEY=VALUE per line. Lines starting with # are ignored.
-WIDTH=20
-HEIGHT=15
-ENTRY=0,0
-EXIT=19,14
-OUTPUT_FILE=maze.txt
-PERFECT=False
-# Optional: carving algorithm, dfs (default) or aldous-broder
-# ALGORITHM=dfs
-# Optional: fix the seed to get the same maze every time
-# SEED=42
-```
+The default config is `config.txt`. It sets every required key and shows
+the optional ones as comments.
 
 ### Output file
 
@@ -148,8 +133,7 @@ from the start, so they're never opened. The result is a perfect maze.
 For `PERFECT=False`, the perfect maze is then braided: for every dead end,
 it tries the closed walls in random order and opens the first one that
 doesn't create a fully open 3x3 area. Walls on the border or facing the
-"42" are never opened. This adds loops and
-removes dead ends.
+"42" are never opened. This adds loops and removes dead ends.
 
 The second algorithm, **Aldous-Broder**, builds a uniform spanning tree
 with a random walk. Pick it with `ALGORITHM=aldous-broder` in the config
@@ -171,142 +155,30 @@ default.
 The `mazegen` package (`mazegen/`) is the reusable part. It has no
 dependencies and doesn't know about the config file, the output format or
 the display. It's built as `mazegen-1.0.0-py3-none-any.whl` at the root of
-the repo, and the same documentation ships inside it
-(`mazegen/README.md`).
-
-To rebuild it from source:
-
-```sh
-make package
-# or, in any virtualenv:
-pip install build && python -m build --wheel --outdir .
-```
-
-### Install
+the repo (`make package` rebuilds it). Its full documentation, with a
+complete ASCII renderer example, is in `mazegen/README.md`, which also
+ships inside the wheel.
 
 ```sh
 pip install mazegen-1.0.0-py3-none-any.whl
 ```
 
-### Basic example
-
-```python
-from mazegen import Maze, MazeGenerator, solve_bfs
-
-maze = Maze(width=20, height=15, entry=(0, 0), exit=(19, 14))
-MazeGenerator().generate(maze)
-path = solve_bfs(maze)
-
-print(path)  # e.g. "EESSENW...", one letter per step
-```
-
-### Parameters
-
-Everything about the maze itself is set on `Maze`:
-
-| Argument | Meaning |
-|-----------|------------------------------------------------------------|
-| `width` | Number of columns. |
-| `height` | Number of rows. |
-| `entry` | Start cell as `(x, y)`. |
-| `exit` | Goal cell as `(x, y)`, different from `entry`. |
-| `perfect` | `True` for exactly one path between any two cells. `False` (the default) adds loops and removes dead ends. |
-| `seed` | Any int. The same seed gives the same maze. `None` (the default) picks a random one, readable afterwards as `maze.seed`. |
-
-The carving algorithm is picked on `MazeGenerator`:
-
-```python
-from mazegen import AldousBroderAlgorithm, DfsAlgorithm, MazeGenerator
-
-MazeGenerator(DfsAlgorithm())           # long winding corridors (default)
-MazeGenerator(AldousBroderAlgorithm())  # unbiased, more short branches
-```
-
-Calling `generate()` again on the same `Maze` resets it and carves a new
-one. Change `maze.seed` first to get a different maze.
-
-### Reading the maze
-
-`maze.grid[y][x]` is an int whose bits are the closed walls of that cell
-(`Wall.NORTH` = 1, `Wall.EAST` = 2, `Wall.SOUTH` = 4, `Wall.WEST` = 8):
-
-```python
-from mazegen import Wall
-
-maze.has_wall(3, 2, Wall.EAST)   # True if the east wall of (3, 2) is closed
-maze.get_cell(3, 2)              # all walls of (3, 2), e.g. 0b1010
-maze.get_pattern_cells()         # cells of the "42" pattern, kept closed
-```
-
-### The solution
-
-`solve_bfs(maze)` returns the shortest path from `entry` to `exit` as a
-string of `N`, `E`, `S` and `W`. To walk it:
-
-```python
-x, y = maze.entry
-for letter in path:
-    dx, dy = {"N": (0, -1), "E": (1, 0), "S": (0, 1), "W": (-1, 0)}[letter]
-    x, y = x + dx, y + dy
-```
-
-### Example: an ASCII renderer
-
-A complete program that only uses `mazegen`. It prints a maze in the
-terminal with its shortest path, `S` for the entry, `E` for the exit and
-`###` for the "42" cells:
-
 ```python
 from mazegen import Maze, MazeGenerator, Wall, solve_bfs
 
-MOVES = {"N": (0, -1), "E": (1, 0), "S": (0, 1), "W": (-1, 0)}
+# Size, entry, exit, mode and seed are all set on the Maze
+maze = Maze(width=20, height=15, entry=(0, 0), exit=(19, 14),
+            perfect=False, seed=42)
+MazeGenerator().generate(maze)   # DFS by default
 
-
-def get_path_cells(maze: Maze, path: str) -> set[tuple[int, int]]:
-    """Follow the path from the entry and return every cell it visits."""
-    x, y = maze.entry
-    cells = {(x, y)}
-    for letter in path:
-        dx, dy = MOVES[letter]
-        x, y = x + dx, y + dy
-        cells.add((x, y))
-    return cells
-
-
-def render_ascii(maze: Maze, path_cells: set[tuple[int, int]]) -> str:
-    """Draw the maze with +, - and |, marking entry, exit, "42" and path."""
-    pattern_cells = maze.get_pattern_cells()
-    lines = ["+" + "---+" * maze.width]
-    for y in range(maze.height):
-        row_cells = ["|"]
-        row_bottom = ["+"]
-        for x in range(maze.width):
-            if (x, y) == maze.entry:
-                marker = " S "
-            elif (x, y) == maze.exit:
-                marker = " E "
-            elif (x, y) in pattern_cells:
-                marker = "###"
-            elif (x, y) in path_cells:
-                marker = " * "
-            else:
-                marker = "   "
-            east = "|" if maze.has_wall(x, y, Wall.EAST) else " "
-            row_cells.append(marker + east)
-            south = "---+" if maze.has_wall(x, y, Wall.SOUTH) else "   +"
-            row_bottom.append(south)
-        lines.append("".join(row_cells))
-        lines.append("".join(row_bottom))
-    return "\n".join(lines)
-
-
-maze = Maze(width=15, height=11, entry=(0, 0), exit=(14, 10),
-            perfect=True, seed=42)
-MazeGenerator().generate(maze)
-path = solve_bfs(maze)
-print(f"Shortest path ({len(path)} steps): {path}")
-print(render_ascii(maze, get_path_cells(maze, path)))
+maze.grid[2][3]                  # walls of cell (3, 2): N=1, E=2, S=4, W=8
+maze.has_wall(3, 2, Wall.EAST)   # True if that wall is closed
+path = solve_bfs(maze)           # shortest path, e.g. "EESSENW..."
 ```
+
+`perfect` defaults to `False` (loops, no dead ends) and `seed` to `None`
+(random, readable afterwards as `maze.seed`). For the other algorithm,
+pass `AldousBroderAlgorithm()` to `MazeGenerator`.
 
 ### Also reusable: mlxpy
 
@@ -339,7 +211,7 @@ copied into another project that needs a simple window.
 
 - **sisupapi**: the `mazegen` package: the `Maze` model and its walls,
   the DFS and Aldous-Broder algorithms, braiding for Pac-Man boards, the
-  BFS solver, and the ASCII renderer shown in the README.
+  BFS solver, and the ASCII renderer example in `mazegen/README.md`.
 - **cninyawe**: repo setup, the config parser, the output file, the MLX42
   display (`mlxpy` and the renderer), the Makefile, packaging, and
   connecting the generator to the rest of the program.
