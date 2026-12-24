@@ -5,6 +5,7 @@ CONFIG		= config.txt
 MAIN		= a_maze_ing.py
 
 MLX_REPO	= https://github.com/codam-coding-college/MLX42.git
+MLX_TAG		= v2.4.2
 MLX_DIR		= MLX42
 MLX_LIB		= $(MLX_DIR)/build/libmlx42.so
 
@@ -27,7 +28,7 @@ $(VENV_BIN)/flake8: requirements.txt
 mlx: $(MLX_LIB)
 
 $(MLX_LIB):
-	@if [ ! -d $(MLX_DIR) ]; then git clone --depth 1 $(MLX_REPO) $(MLX_DIR); fi
+	@if [ ! -d $(MLX_DIR) ]; then git clone --depth 1 --branch $(MLX_TAG) $(MLX_REPO) $(MLX_DIR); fi
 	cmake -S $(MLX_DIR) -B $(MLX_DIR)/build -DBUILD_SHARED_LIBS=ON
 	cmake --build $(MLX_DIR)/build --parallel
 
