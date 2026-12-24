@@ -1,6 +1,7 @@
 """Draw a maze on a Canvas: walls, the "42" pattern, entry, exit and path."""
 
-from mazegen import EAST, NORTH, SOUTH, WEST, MazeGenerator
+from amazeing.maze_state import MazeState
+from mazegen import Wall
 from mlxpy import Canvas
 
 BACKGROUND = 0x1E1E1EFF
@@ -15,13 +16,13 @@ def wall_thickness(cell: int) -> int:
     return max(1, cell // 8)
 
 
-def maze_size(maze: MazeGenerator, cell: int) -> tuple[int, int]:
+def maze_size(maze: MazeState, cell: int) -> tuple[int, int]:
     """Return the (width, height) in pixels of the drawn maze."""
     thickness = wall_thickness(cell)
     return (maze.width * cell + thickness, maze.height * cell + thickness)
 
 
-def path_cells(maze: MazeGenerator) -> list[tuple[int, int]]:
+def path_cells(maze: MazeState) -> list[tuple[int, int]]:
     """Follow maze.path from the entry and return every cell it visits."""
     x, y = maze.entry
     cells = [(x, y)]
@@ -32,7 +33,7 @@ def path_cells(maze: MazeGenerator) -> list[tuple[int, int]]:
     return cells
 
 
-def draw_maze(maze: MazeGenerator, cell: int, wall_color: int,
+def draw_maze(maze: MazeState, cell: int, wall_color: int,
               pattern_color: int, show_path: bool) -> Canvas:
     """Draw the maze and return it as a Canvas.
 
@@ -59,18 +60,18 @@ def draw_maze(maze: MazeGenerator, cell: int, wall_color: int,
     for y, row in enumerate(maze.grid):
         for x, walls in enumerate(row):
             left, top = x * cell, y * cell
-            if walls & NORTH:
+            if walls & Wall.NORTH:
                 canvas.rect(left, top, cell + t, t, wall_color)
-            if walls & SOUTH:
+            if walls & Wall.SOUTH:
                 canvas.rect(left, top + cell, cell + t, t, wall_color)
-            if walls & WEST:
+            if walls & Wall.WEST:
                 canvas.rect(left, top, t, cell + t, wall_color)
-            if walls & EAST:
+            if walls & Wall.EAST:
                 canvas.rect(left + cell, top, t, cell + t, wall_color)
     return canvas
 
 
-def draw_path(canvas: Canvas, maze: MazeGenerator, cell: int) -> None:
+def draw_path(canvas: Canvas, maze: MazeState, cell: int) -> None:
     """Draw the path as a line through the centre of each cell."""
     size = max(1, cell // 4)
     offset = (cell + wall_thickness(cell) - size) // 2

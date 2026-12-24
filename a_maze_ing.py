@@ -8,11 +8,12 @@ import sys
 from amazeing.config import ConfigError, load_config
 from amazeing.output import write_output
 from amazeing.renderer import MazeRenderer
-from mazegen import MazeGenerator
+from amazeing.maze_state import MazeState
+from mazegen import DfsAlgorithm, Maze, MazeGenerator
 from mlxpy import MlxError
 
 
-def build(maze: MazeGenerator, output_file: str,
+def build(maze: MazeState, output_file: str,
           seed: int | None = None) -> None:
     """Generate a new maze, solve it and write it to the output file.
 
@@ -37,14 +38,13 @@ def main(argv: list[str]) -> int:
         return 1
     try:
         config = load_config(argv[1])
-        maze = MazeGenerator(config.width, config.height, config.entry,
-                             config.exit, config.perfect, config.seed)
+        maze = MazeState(
+            Maze(config.width, config.height, config.entry, config.exit,
+                 config.perfect, config.seed),
+            MazeGenerator(DfsAlgorithm()))
     except (ConfigError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
-    if not maze.pattern:
-        print("Error: the maze is too small to draw the '42' pattern",
-              file=sys.stderr)
     try:
         build(maze, config.output_file)
     except OSError as error:

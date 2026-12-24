@@ -8,7 +8,8 @@ the seed, the path length and info about the cell under the mouse.
 from typing import Any, Callable
 
 from amazeing.drawing import BACKGROUND, draw_maze, maze_size
-from mazegen import EAST, NORTH, SOUTH, WEST, MazeGenerator
+from amazeing.maze_state import MazeState
+from mazegen import Wall
 from mlxpy import Button, Canvas, Label, MlxWindow, keys, mouse
 
 WALL_COLORS = [0xFFFFFFFF, 0x4FC3F7FF, 0xFF8A65FF, 0xAED581FF, 0xBA68C8FF]
@@ -30,14 +31,15 @@ BUTTON_HEIGHT = 36
 BUTTON_GAP = 10
 LINE_HEIGHT = 24
 PANEL_MIN_HEIGHT = 500
-WALL_LETTERS = (("N", NORTH), ("E", EAST), ("S", SOUTH), ("W", WEST))
+WALL_LETTERS = (("N", Wall.NORTH), ("E", Wall.EAST),
+                ("S", Wall.SOUTH), ("W", Wall.WEST))
 HELP = "R: new maze   P: path   C: wall colour   F: 42 colour   ESC: quit"
 
 
 class MazeRenderer:
     """Window that shows a maze and handles keys, clicks and hover."""
 
-    def __init__(self, maze: MazeGenerator,
+    def __init__(self, maze: MazeState,
                  regenerate: Callable[[], None]) -> None:
         """Set up the renderer. The window only opens in run().
 
