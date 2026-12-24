@@ -1,9 +1,9 @@
 """Write a maze to the output file, in the format the subject asks for."""
 
-from mazegen import MazeGenerator
+from amazeing.maze_state import MazeState
 
 
-def maze_to_text(maze: MazeGenerator) -> str:
+def maze_to_text(maze: MazeState) -> str:
     """Format a maze as the content of the output file.
 
     The grid comes first, one hex digit per cell and one line per row.
@@ -23,7 +23,7 @@ def maze_to_text(maze: MazeGenerator) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_output(file_name: str, maze: MazeGenerator) -> None:
+def write_output(file_name: str, maze: MazeState) -> None:
     """Write a maze to a file, overwriting it if it already exists.
 
     Args:
