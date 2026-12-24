@@ -400,6 +400,8 @@ Could be improved:
   a series of blog posts covering DFS, Aldous-Broder and others
 - [Maze generation algorithm](https://en.wikipedia.org/wiki/Maze_generation_algorithm)
   on Wikipedia
+- [Maze Generation Algorithms - An Exploration](https://professor-l.github.io/mazes/),
+  an overview of common maze generation algorithms
 - [MLX42 documentation](https://github.com/codam-coding-college/MLX42/tree/master/docs)
 - Python docs: [ctypes](https://docs.python.org/3/library/ctypes.html),
   [dataclasses](https://docs.python.org/3/library/dataclasses.html),
