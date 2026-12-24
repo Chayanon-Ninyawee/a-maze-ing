@@ -239,6 +239,11 @@ for letter in path:
     x, y = x + dx, y + dy
 ```
 
+### Example
+
+`examples/ascii_demo.py` prints mazes as ASCII art using only `mazegen`.
+Run it from the repo root with `python3 -m examples.ascii_demo`.
+
 ### Also reusable: mlxpy
 
 `mlxpy/` is a small, typed Python binding for MLX42 written for this
@@ -264,7 +269,7 @@ copied into another project that needs a simple window.
 
 - **sisupapi**: the `mazegen` package: the `Maze` model and its walls,
   the DFS and Aldous-Broder algorithms, braiding for Pac-Man boards, the
-  BFS solver, and an ASCII demo (`main.py`).
+  BFS solver, and an ASCII demo (`examples/ascii_demo.py`).
 - **cninyawe**: repo setup, the config parser, the output file, the MLX42
   display (`mlxpy` and the renderer), the Makefile, packaging, and
   connecting the generator to the rest of the program.
