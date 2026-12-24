@@ -15,10 +15,17 @@ class MazeState:
         path: The shortest path as N/E/S/W letters, "" until solved.
         pattern: Cells of the "42" pattern, empty if the maze is too
             small for it.
+        algorithm: Name of the carving algorithm, shown in the panel.
     """
 
-    def __init__(self, maze: Maze, generator: MazeGenerator) -> None:
+    def __init__(self, maze: Maze, generator: MazeGenerator,
+                 algorithm: str = "") -> None:
         """Wrap a maze and the generator that will carve it.
+
+        Args:
+            maze: The maze to wrap.
+            generator: The generator that carves it.
+            algorithm: Name of the generator's algorithm, for display.
 
         Raises:
             ValueError: If the entry or exit is inside the "42" pattern.
@@ -27,6 +34,7 @@ class MazeState:
         self.generator = generator
         self.path = ""
         self.pattern = maze.get_pattern_cells()
+        self.algorithm = algorithm
 
     @property
     def width(self) -> int:
