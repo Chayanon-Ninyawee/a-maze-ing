@@ -1,3 +1,5 @@
+"""Carving algorithms that turn a closed grid into a perfect maze."""
+
 from abc import ABC, abstractmethod
 import random
 

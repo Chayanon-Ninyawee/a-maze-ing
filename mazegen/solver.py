@@ -1,3 +1,5 @@
+"""Shortest path from entry to exit, using breadth-first search."""
+
 from collections import deque
 
 from mazegen.maze import Maze, Wall

@@ -1,3 +1,5 @@
+"""MazeGenerator: carves a maze and braids it for Pac-Man boards."""
+
 import random
 
 from mazegen.algorithms import DfsAlgorithm, MazeAlgorithm
