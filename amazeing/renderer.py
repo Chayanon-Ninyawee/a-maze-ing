@@ -116,7 +116,8 @@ class MazeRenderer:
         self._path_button = self._buttons[1]
         y += PADDING
         self._labels["info"] = Label(window, left, y, "Maze", DIM_TEXT_COLOR)
-        for name in ("seed", "size", "path", "gap", "cell", "walls"):
+        for name in ("seed", "size", "algorithm", "path", "gap", "cell",
+                     "walls"):
             y += LINE_HEIGHT
             self._labels[name] = Label(window, left, y)
 
@@ -155,6 +156,7 @@ class MazeRenderer:
         self._labels["seed"].set_text(f"Seed: {maze.seed}")
         self._labels["size"].set_text(
             f"Size: {maze.width}x{maze.height} {kind}")
+        self._labels["algorithm"].set_text(f"Algorithm: {maze.algorithm}")
         if not maze.path:
             path = "Path: none"
         else:

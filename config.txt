@@ -6,5 +6,7 @@ ENTRY=0,0
 EXIT=19,14
 OUTPUT_FILE=maze.txt
 PERFECT=False
+# Optional: carving algorithm, dfs (default) or aldous-broder
+# ALGORITHM=dfs
 # Optional: fix the seed to get the same maze every time
 # SEED=42

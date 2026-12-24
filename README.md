@@ -87,6 +87,7 @@ ignored, and spaces around keys and values are allowed.
 | `OUTPUT_FILE` | yes | Path of the output file |
 | `PERFECT` | yes | `True` or `False` (case doesn't matter) |
 | `SEED` | no | Any int. Same seed, same maze. Random if missing. |
+| `ALGORITHM` | no | `dfs` (default) or `aldous-broder` (case doesn't matter) |
 
 Unknown keys, repeated keys, empty values and missing required keys are
 errors. Each error message says what's wrong, with the line number when
@@ -105,6 +106,8 @@ ENTRY=0,0
 EXIT=19,14
 OUTPUT_FILE=maze.txt
 PERFECT=False
+# Optional: carving algorithm, dfs (default) or aldous-broder
+# ALGORITHM=dfs
 # Optional: fix the seed to get the same maze every time
 # SEED=42
 ```
@@ -141,8 +144,9 @@ doesn't create a fully open 3x3 area. Walls on the border or facing the
 "42" are never opened. This adds loops and
 removes dead ends.
 
-`mazegen` also has **Aldous-Broder**, which builds a uniform spanning tree
-with a random walk.
+The second algorithm, **Aldous-Broder**, builds a uniform spanning tree
+with a random walk. Pick it with `ALGORITHM=aldous-broder` in the config
+file. The panel shows which algorithm made the current maze.
 
 The shortest path is found with a breadth-first search from the entry.
 
@@ -261,7 +265,8 @@ copied into another project that needs a simple window.
 - **Bonus, no dead ends:** with `PERFECT=False` the board is fully
   braided. `python3 maze_analyzer.py maze.txt --max-dead-ends 0` confirms
   it.
-- Two generation algorithms in `mazegen` (DFS and Aldous-Broder)
+- **Bonus, multiple algorithms:** DFS and Aldous-Broder, picked with the
+  `ALGORITHM` config key
 
 ## Team and project management
 
@@ -313,8 +318,6 @@ Could be improved:
   adapter was only needed because each side assumed a different one.
 - There are no automated tests. Everything was checked by running the
   program and the analyzer.
-- The program always uses DFS. Aldous-Broder can only be picked from
-  code, not from the config file.
 - Generation isn't animated, which was one of the suggested bonuses.
 
 ### Tools

@@ -9,8 +9,14 @@ from amazeing.config import ConfigError, load_config
 from amazeing.output import write_output
 from amazeing.renderer import MazeRenderer
 from amazeing.maze_state import MazeState
-from mazegen import DfsAlgorithm, Maze, MazeGenerator
+from mazegen import (AldousBroderAlgorithm, DfsAlgorithm, Maze, MazeAlgorithm,
+                     MazeGenerator)
 from mlxpy import MlxError
+
+ALGORITHMS: dict[str, type[MazeAlgorithm]] = {
+    "dfs": DfsAlgorithm,
+    "aldous-broder": AldousBroderAlgorithm,
+}
 
 
 def build(maze: MazeState, output_file: str,
@@ -41,7 +47,8 @@ def main(argv: list[str]) -> int:
         maze = MazeState(
             Maze(config.width, config.height, config.entry, config.exit,
                  config.perfect, config.seed),
-            MazeGenerator(DfsAlgorithm()))
+            MazeGenerator(ALGORITHMS[config.algorithm]()),
+            config.algorithm)
     except (ConfigError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

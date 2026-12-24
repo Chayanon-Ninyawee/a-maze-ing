@@ -4,7 +4,8 @@ from dataclasses import dataclass
 
 MANDATORY_KEYS = ("WIDTH", "HEIGHT", "ENTRY", "EXIT", "OUTPUT_FILE",
                   "PERFECT")
-OPTIONAL_KEYS = ("SEED",)
+OPTIONAL_KEYS = ("SEED", "ALGORITHM")
+ALGORITHMS = ("dfs", "aldous-broder")
 MAX_SIZE = 500
 
 
@@ -26,6 +27,7 @@ class Config:
             two cells), False to allow loops.
         seed: Random seed, so the same config gives the same maze. None
             means a new random seed on each run.
+        algorithm: Name of the carving algorithm, one of ALGORITHMS.
     """
 
     width: int
@@ -35,6 +37,7 @@ class Config:
     output_file: str
     perfect: bool
     seed: int | None = None
+    algorithm: str = "dfs"
 
 
 def load_config(file_name: str) -> Config:
@@ -167,5 +170,13 @@ def parse_config(text: str) -> Config:
         raise ConfigError(f"line {number}: PERFECT must be True or False, "
                           f"got '{perfect_text}'")
     seed = to_int(pairs, "SEED") if "SEED" in pairs else None
+    algorithm = "dfs"
+    if "ALGORITHM" in pairs:
+        number, algorithm_text = pairs["ALGORITHM"]
+        algorithm = algorithm_text.lower()
+        if algorithm not in ALGORITHMS:
+            raise ConfigError(f"line {number}: ALGORITHM must be one of "
+                              f"{', '.join(ALGORITHMS)}, "
+                              f"got '{algorithm_text}'")
     return Config(width, height, entry, exit, pairs["OUTPUT_FILE"][1],
-                  perfect_text.lower() == "true", seed)
+                  perfect_text.lower() == "true", seed, algorithm)
