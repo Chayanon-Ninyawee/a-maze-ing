@@ -104,7 +104,7 @@ HEIGHT=15
 ENTRY=0,0
 EXIT=19,14
 OUTPUT_FILE=maze.txt
-PERFECT=True
+PERFECT=False
 # Optional: fix the seed to get the same maze every time
 # SEED=42
 ```
