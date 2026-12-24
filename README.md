@@ -250,10 +250,63 @@ for letter in path:
     x, y = x + dx, y + dy
 ```
 
-### Example
+### Example: an ASCII renderer
 
-`examples/ascii_demo.py` prints mazes as ASCII art using only `mazegen`.
-Run it from the repo root with `python3 -m examples.ascii_demo`.
+A complete program that only uses `mazegen`. It prints a maze in the
+terminal with its shortest path, `S` for the entry, `E` for the exit and
+`###` for the "42" cells:
+
+```python
+from mazegen import Maze, MazeGenerator, Wall, solve_bfs
+
+MOVES = {"N": (0, -1), "E": (1, 0), "S": (0, 1), "W": (-1, 0)}
+
+
+def get_path_cells(maze: Maze, path: str) -> set[tuple[int, int]]:
+    """Follow the path from the entry and return every cell it visits."""
+    x, y = maze.entry
+    cells = {(x, y)}
+    for letter in path:
+        dx, dy = MOVES[letter]
+        x, y = x + dx, y + dy
+        cells.add((x, y))
+    return cells
+
+
+def render_ascii(maze: Maze, path_cells: set[tuple[int, int]]) -> str:
+    """Draw the maze with +, - and |, marking entry, exit, "42" and path."""
+    pattern_cells = maze.get_pattern_cells()
+    lines = ["+" + "---+" * maze.width]
+    for y in range(maze.height):
+        row_cells = ["|"]
+        row_bottom = ["+"]
+        for x in range(maze.width):
+            if (x, y) == maze.entry:
+                marker = " S "
+            elif (x, y) == maze.exit:
+                marker = " E "
+            elif (x, y) in pattern_cells:
+                marker = "###"
+            elif (x, y) in path_cells:
+                marker = " * "
+            else:
+                marker = "   "
+            east = "|" if maze.has_wall(x, y, Wall.EAST) else " "
+            row_cells.append(marker + east)
+            south = "---+" if maze.has_wall(x, y, Wall.SOUTH) else "   +"
+            row_bottom.append(south)
+        lines.append("".join(row_cells))
+        lines.append("".join(row_bottom))
+    return "\n".join(lines)
+
+
+maze = Maze(width=15, height=11, entry=(0, 0), exit=(14, 10),
+            perfect=True, seed=42)
+MazeGenerator().generate(maze)
+path = solve_bfs(maze)
+print(f"Shortest path ({len(path)} steps): {path}")
+print(render_ascii(maze, get_path_cells(maze, path)))
+```
 
 ### Also reusable: mlxpy
 
@@ -286,7 +339,7 @@ copied into another project that needs a simple window.
 
 - **sisupapi**: the `mazegen` package: the `Maze` model and its walls,
   the DFS and Aldous-Broder algorithms, braiding for Pac-Man boards, the
-  BFS solver, and an ASCII demo (`examples/ascii_demo.py`).
+  BFS solver, and the ASCII renderer shown in the README.
 - **cninyawe**: repo setup, the config parser, the output file, the MLX42
   display (`mlxpy` and the renderer), the Makefile, packaging, and
   connecting the generator to the rest of the program.
